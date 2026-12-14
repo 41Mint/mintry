@@ -1,0 +1,46 @@
+name: 功能与体验建议（Feature Request）
+description: 分享新功能想法、交互优化或文档改进建议
+title: "[建议] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        欢迎提出任何改进想法！建议标题简述「涉及模块 + 想改进什么」（例如 `[建议] Markdown 编辑器支持 Ctrl+S 保存`），不同模块的建议尽量拆分成独立 Issue，便于排期和跟进。
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: 涉及模块
+      options:
+        - 今日学习 / 历史日志与 Markdown 编辑
+        - 知识词条与知识网络
+        - 学习安排 / 计时器 / 学习路径与技能树
+        - 项目代码与关联视图
+        - 学习智能体
+        - 界面外观 / 数据备份 / 安装启动
+        - 其他
+    validations:
+      required: true
+
+  - type: textarea
+    id: scenario
+    attributes:
+      label: 使用场景
+      placeholder: 你在什么学习或记录场景下遇到了不顺手的地方？
+    validations:
+      required: true
+
+  - type: textarea
+    id: expectation
+    attributes:
+      label: 期望的效果
+      placeholder: 希望 Mintry 提供怎样的能力或体验改进？
+    validations:
+      required: true
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: 补充说明（可选）
+      placeholder: 如有参考产品、截图或草图，欢迎直接粘贴。

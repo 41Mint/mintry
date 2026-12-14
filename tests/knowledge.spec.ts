@@ -319,8 +319,9 @@ test('旧知识点手动建词条；日志多对多关联、改名、跨月回�
   await panel.getByLabel('关联说明（可选）').fill('初次接触，见 PPU 小节');
   await panel.getByRole('button', { name: '创建并关联：PPU', exact: true }).click();
   await panel.getByRole('button', { name: '新建词条', exact: true }).click();
-  await panel.getByLabel('新词条名称').fill('Sprite 切割');
-  await panel.getByRole('button', { name: '新建并关联', exact: true }).click();
+  const entryForm = panel.getByRole('form', { name: '词条编辑表单' });
+  await entryForm.getByLabel('词条名称（必填）').fill('Sprite 切割');
+  await entryForm.getByRole('button', { name: '保存词条', exact: true }).click();
   await expect(panel.getByRole('link')).toHaveCount(2);
   await panel.getByRole('link', { name: 'PPU', exact: true }).click();
   await expect(page.getByRole('heading', { name: '相关学习记录（1）' })).toBeVisible();
@@ -601,4 +602,85 @@ test('旧 v1/v2 备份兼容；孤立/重复关联拒绝；词条持久化失败
       unchanged: keys.every((key, index) => localStorage.getItem(key) === before[index]) };
   });
   expect(results).toEqual({ old1: 0, old2: 0, rejected: true, saveFailed: true, inMemoryUnchanged: true, rolledBack: true, unchanged: true });
+});
+
+test('Markdown 列表回车自动续行、双习惯换行与 Ctrl+S 保存', async ({ page }) => {
+  await page.goto('/#knowledge');
+  await page.getByRole('button', { name: '新建词条', exact: true }).click();
+  await page.getByLabel('词条名称（必填）').fill('编辑器手感');
+  const editor = page.getByRole('textbox', { name: '词条正文（Markdown）', exact: true });
+  await editor.click();
+  await page.keyboard.type('- 第一项');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('第二项');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('1. 步骤一');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('步骤二');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('- [x] 已完成');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('待办项');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('单回车第一行');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('单回车第二行');
+  await page.keyboard.type('\\');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('反斜杠第三行');
+
+  await expect(editor).toHaveValue(
+    '- 第一项\n- 第二项\n\n1. 步骤一\n2. 步骤二\n\n- [x] 已完成\n- [ ] 待办项\n\n单回车第一行\n单回车第二行\\\n反斜杠第三行',
+  );
+
+  await page.getByRole('button', { name: '预览', exact: true }).click();
+  const preview = page.getByRole('region', { name: '词条正文预览' });
+  await expect(preview.locator('ul').first().locator('li')).toHaveCount(2);
+  await expect(preview.locator('ol li')).toHaveCount(2);
+  await expect(preview.locator('p br')).toHaveCount(2);
+
+  await page.keyboard.press('Control+s');
+  await expect(page.getByRole('region', { name: '词条详情' }).getByRole('heading', { name: '编辑器手感', exact: true })).toBeVisible();
+  await expect(page.locator('.knowledge-entry-content p br')).toHaveCount(2);
+});
+
+test('日志关联知识词条支持原位新建与编辑浮层，取消不写入且关闭后留在当前日志', async ({ page }) => {
+  await page.goto('/');
+  await seedLogs(page);
+  await navigate(page, '历史回顾');
+  await page.getByLabel('定位学习日期').fill('2026-10-02');
+  const history = page.locator('#study-history');
+  const panel = history.getByRole('region', { name: '关联知识词条' });
+  await panel.getByRole('button', { name: '关联词条', exact: true }).click();
+  await panel.getByRole('button', { name: '新建词条', exact: true }).click();
+
+  const editForm = panel.getByRole('form', { name: '词条编辑表单' });
+  await expect(editForm).toBeVisible();
+  await editForm.getByLabel('词条名称（必填）').fill('不会保存的草稿');
+  await editForm.getByRole('button', { name: '取消词条编辑', exact: true }).click();
+  await expect(editForm).toHaveCount(0);
+  await expect(panel.getByRole('link')).toHaveCount(0);
+  await expect(history).toBeVisible();
+
+  await panel.getByLabel('关联说明（可选）').fill('地图搭建笔记');
+  await panel.getByRole('button', { name: '新建词条', exact: true }).click();
+  await editForm.getByLabel('词条名称（必填）').fill('瓦片地图');
+  await editForm.getByRole('combobox', { name: '分类（可选）' }).fill('2D 渲染');
+  await editForm.getByRole('button', { name: '保存词条', exact: true }).click();
+  await expect(editForm).toHaveCount(0);
+  await expect(history).toBeVisible();
+  await expect(panel.getByRole('link', { name: '瓦片地图', exact: true })).toBeVisible();
+  await expect(panel).toContainText('地图搭建笔记');
+
+  await panel.getByRole('button', { name: '编辑词条 瓦片地图', exact: true }).click();
+  await expect(editForm).toBeVisible();
+  await expect(editForm.getByLabel('词条名称（必填）')).toHaveValue('瓦片地图');
+  await expect(editForm.getByRole('combobox', { name: '分类（可选）' })).toHaveValue('2D 渲染');
+  await editForm.getByLabel('别名（用逗号分隔）').fill('Tilemap');
+  await editForm.getByRole('button', { name: '保存词条', exact: true }).click();
+  await expect(editForm).toHaveCount(0);
+  await expect(history).toBeVisible();
 });

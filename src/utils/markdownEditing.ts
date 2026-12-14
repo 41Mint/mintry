@@ -120,6 +120,39 @@ export function formatMarkdown(source: string, start: number, end: number, forma
   }
 }
 
+export function continueMarkdownList(source: string, start: number, end: number): MarkdownEdit | null {
+  const lineStart = source.lastIndexOf('\n', start - 1) + 1;
+  const lineEndIndex = source.indexOf('\n', end);
+  const lineEnd = lineEndIndex < 0 ? source.length : lineEndIndex;
+  const line = source.slice(lineStart, lineEnd);
+
+  let markerLength = 0;
+  let nextPrefix = '';
+  const taskMatch = line.match(/^([ \t]*)([-+*])([ \t]+)\[[ xX]\]([ \t]+)/);
+  if (taskMatch) {
+    markerLength = taskMatch[0].length;
+    nextPrefix = `${taskMatch[1]}${taskMatch[2]}${taskMatch[3]}[ ]${taskMatch[4]}`;
+  } else {
+    const bulletMatch = line.match(/^([ \t]*)([-+*])([ \t]+)/);
+    if (bulletMatch) {
+      markerLength = bulletMatch[0].length;
+      nextPrefix = `${bulletMatch[1]}${bulletMatch[2]}${bulletMatch[3]}`;
+    } else {
+      const orderedMatch = line.match(/^([ \t]*)(\d+)([.)])([ \t]+)/);
+      if (orderedMatch) {
+        markerLength = orderedMatch[0].length;
+        nextPrefix = `${orderedMatch[1]}${Number(orderedMatch[2]) + 1}${orderedMatch[3]}${orderedMatch[4]}`;
+      }
+    }
+  }
+
+  if (!markerLength || start < lineStart + markerLength) return null;
+  if (start === end && !line.slice(markerLength).trim()) {
+    return replace(lineStart, lineEnd, lineStart > 0 ? '\n' : '');
+  }
+  return replace(start, end, `\n${nextPrefix}`);
+}
+
 export function markdownReferenceLink(label: string, href: string) {
   const caption = label.replace(/\s+/g, ' ').replace(/[\\[\]`*_~<>!&]/g, '\\$&');
   return `[${caption}](<${href}>)`;

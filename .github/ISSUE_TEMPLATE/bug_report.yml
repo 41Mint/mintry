@@ -1,0 +1,55 @@
+name: 问题反馈（Bug Report）
+description: 报告使用过程中遇到的异常、样式错位或数据问题
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！建议标题简述「涉及模块 + 具体现象」（例如 `[Bug] 夜间模式下学习安排优先级标签颜色错乱`），每个 Issue 尽量聚焦一个问题，方便排查与追踪。
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: 涉及模块
+      options:
+        - 今日学习 / 历史日志与 Markdown 编辑
+        - 知识词条与知识网络
+        - 学习安排 / 计时器 / 学习路径与技能树
+        - 项目代码与关联视图
+        - 学习智能体
+        - 界面外观 / 数据备份 / 安装启动
+        - 其他
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述
+      placeholder: 简要说明遇到了什么问题，以及预期行为应该是什么。
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 打开的入口（个人工作区 / 测试工作区 / 在线预览）：
+        2. 操作步骤：
+        3. 实际结果：
+    validations:
+      required: true
+
+  - type: input
+    id: env
+    attributes:
+      label: 运行环境（可选）
+      placeholder: 例如：v0.1.0 / Windows 11 / Edge / 墨码日间
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: 截图或报错信息（可选）
+      placeholder: 如有界面错位或控制台报错，可直接粘贴截图或文字。
