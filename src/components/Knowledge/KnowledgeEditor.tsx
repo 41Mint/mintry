@@ -17,10 +17,11 @@ import ReferenceChoices from '../common/ReferenceChoices';
 import SearchableSelect from '../common/SearchableSelect';
 import KnowledgeLogCitation from './KnowledgeLogCitation';
 
-export default function KnowledgeEditor({ entry, categories, initialCategory, saveEntry: saveOverride, onSave, onCancel }: {
+export default function KnowledgeEditor({ entry, categories, initialCategory, initialLog, saveEntry: saveOverride, onSave, onCancel }: {
   entry?: KnowledgeEntry;
   categories: string[];
   initialCategory?: string;
+  initialLog?: { id: string; note?: string };
   saveEntry?: SaveKnowledgeEntry;
   onSave: (id: string) => void;
   onCancel: () => void;
@@ -42,7 +43,7 @@ export default function KnowledgeEditor({ entry, categories, initialCategory, sa
   const contentId = useId();
   const current = entries.find((item) => item.id === entry?.id);
   const previousLogs = new Map(logLinks.filter((link) => link.entryId === entry?.id).map((link) => [link.logId, link.note]));
-  const logIds = logSelection ?? [...previousLogs.keys()];
+  const logIds = logSelection ?? (entry ? [...previousLogs.keys()] : initialLog ? [initialLog.id] : []);
   const entryIds = entrySelection ?? (entry ? relations.flatMap((relation) => otherEntryId(relation, entry.id) ?? []) : []);
   const codeIds = codeSelection ?? (current ? entryCodeIds(current, [...code.links, ...code.trash.links]) : []);
   const sortedLogs = [...logs].sort((a, b) => b.date.localeCompare(a.date));
@@ -58,10 +59,14 @@ export default function KnowledgeEditor({ entry, categories, initialCategory, sa
     setError('');
     try {
       const referenced = new Set(referencedImageIds(content));
+      const fromLog = !entry && initialLog && logIds.includes(initialLog.id)
+        ? { id: initialLog.id, note: initialLog.note ?? '' } : undefined;
+      const referenceLogIds = fromLog ? logIds.filter((item) => item !== fromLog.id) : logIds;
       const id = await saveWithImages(images.filter(({ id }) => referenced.has(id)), () =>
         (saveOverride ?? saveEntry)({ title, aliases: aliases.split(/[,，\n]/), category, content }, {
           id: entry?.id,
-          references: { logIds, entryIds, codeVersionIds: codeSelection ?? undefined },
+          fromLog,
+          references: { logIds: referenceLogIds, entryIds, codeVersionIds: codeSelection ?? undefined },
         }));
       onSave(id);
     } catch (error) {
@@ -73,16 +78,17 @@ export default function KnowledgeEditor({ entry, categories, initialCategory, sa
   };
 
   return (
-    <FocusEditor title={entry ? '编辑词条' : '新建词条'} description={entry ? entry.title : '填写名称后即可保存，正文与相关资料可逐步补充。'}
+    <FocusEditor title={entry ? '编辑词条' : '新建词条'}
+      description={entry ? entry.title : initialLog ? '填写名称后即可保存并自动关联当前日志，分类、正文与相关资料可逐步补充。' : '填写名称后即可保存，正文与相关资料可逐步补充。'}
       formLabel="词条编辑表单" saveLabel="保存词条" cancelLabel="取消词条编辑" saveDisabled={!title.trim()}
       busy={saving} error={error} onSave={() => void save()} onCancel={onCancel}>
       <div inert={saving}>
         <div className="entry-basics">
           <label>词条名称（必填）
-            <input value={title} onChange={(event) => setTitle(event.target.value)} required />
+            <input className="workspace-input" value={title} onChange={(event) => setTitle(event.target.value)} required />
           </label>
           <label>别名（用逗号分隔）
-            <input value={aliases} onChange={(event) => setAliases(event.target.value)} />
+            <input className="workspace-input" value={aliases} onChange={(event) => setAliases(event.target.value)} />
           </label>
           <SearchableSelect label="分类（可选）" placeholder="选择或填写分类" allowCustomValue
             options={categories.filter(Boolean).map((item) => ({ id: item, label: item }))}

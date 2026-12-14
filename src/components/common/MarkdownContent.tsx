@@ -5,6 +5,7 @@ import type { Components } from 'react-markdown';
 import rehypeHighlight from 'rehype-highlight';
 import remarkGfm from 'remark-gfm';
 import type { PluggableList } from 'unified';
+import { remarkSoftBreaks } from '../../utils/remarkSoftBreaks';
 import { codeHighlightOptions } from '../../utils/codeHighlight';
 import { getImage, IMAGE_PREFIX } from '../../utils/imageStorage';
 import type { StoredImage } from '../../utils/imageStorage';
@@ -82,7 +83,7 @@ export default function MarkdownContent({ content, images, searchWords, codeLine
   return (
     <MarkdownOptions.Provider value={options}>
       <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
+        remarkPlugins={[remarkGfm, remarkSoftBreaks]}
         rehypePlugins={plugins}
         urlTransform={(url, key) => key === 'src' && url.startsWith(IMAGE_PREFIX) ? url : defaultUrlTransform(url)}
         components={markdownComponents}

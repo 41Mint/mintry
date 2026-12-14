@@ -72,7 +72,7 @@ export default function KnowledgeBase() {
           <section className="module-card knowledge-detail workspace-editor-sheet workspace-editor-wide" aria-label="词条编辑">
             <KnowledgeEditor entry={draft.entry} categories={categories} onSave={save} onCancel={() => {
               setDraft(null);
-              window.requestAnimationFrame(() => editTrigger.current?.focus());
+              window.requestAnimationFrame(() => (editTrigger.current ?? detailHeading.current)?.focus());
             }} />
           </section>
         </div>

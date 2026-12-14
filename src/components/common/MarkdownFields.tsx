@@ -1,7 +1,7 @@
 import { useCallback, useDeferredValue, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { ClipboardEventHandler, MouseEvent, Ref } from 'react';
+import type { ClipboardEventHandler, KeyboardEvent as ReactKeyboardEvent, MouseEvent, Ref } from 'react';
 import type { StoredImage } from '../../utils/imageStorage';
-import { formatMarkdown, insertMarkdownBlock } from '../../utils/markdownEditing';
+import { continueMarkdownList, formatMarkdown, insertMarkdownBlock } from '../../utils/markdownEditing';
 import type { HeadingLevel, MarkdownEdit, MarkdownFormat } from '../../utils/markdownEditing';
 import MarkdownContent from './MarkdownContent';
 import type { MarkdownLinkRenderer } from './MarkdownContent';
@@ -263,8 +263,28 @@ export default function MarkdownFields({ id, label, previewLabel, value, onChang
     if (field && canEditSource) applyEdit(formatMarkdown(field.value, field.selectionStart, field.selectionEnd, command, headingLevel));
   };
 
+  const handleSourceKeyDown = (event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.nativeEvent.isComposing || event.keyCode === 229 || !canEditSource) return;
+    if (event.key === 'Enter' && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      const field = event.currentTarget;
+      const edit = continueMarkdownList(field.value, field.selectionStart, field.selectionEnd);
+      if (edit) {
+        event.preventDefault();
+        applyEdit(edit);
+      }
+    }
+  };
+
+  const handleEditorKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (!showingExample || event.nativeEvent.isComposing || event.altKey || event.shiftKey) return;
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  };
+
   return (
-    <div className="markdown-editor">
+    <div className="markdown-editor" onKeyDown={handleEditorKeyDown}>
       <label className="markdown-editor-label" htmlFor={id}>{label}</label>
       <div className="markdown-editor-shell">
         <MarkdownToolbar sourceId={viewSourceId} previewId={showingExample || preview ? viewPreviewId : undefined}
@@ -316,7 +336,8 @@ export default function MarkdownFields({ id, label, previewLabel, value, onChang
             </pre>
             <textarea ref={textarea} id={id} className="markdown-editor-view" inert={isPreview} value={value}
               onChange={(event) => onChange(event.target.value)} placeholder={placeholder} readOnly={readOnly} onPaste={onPaste}
-              onScroll={syncSourceScroll} onCompositionStart={() => setComposing(true)} onCompositionEnd={() => setComposing(false)}
+              onKeyDown={handleSourceKeyDown} onScroll={syncSourceScroll}
+              onCompositionStart={() => setComposing(true)} onCompositionEnd={() => setComposing(false)}
               onContextMenu={openContextMenu} />
             {preview && <div id={previewId} className="markdown-preview markdown-editor-view" role="region" aria-label={previewLabel}
               tabIndex={0} inert={!isPreview} onContextMenu={openContextMenu}>

@@ -83,7 +83,13 @@ export default function StudyPlanEditor({ open, initialDate, initialPeriod, item
 
   return <form className="study-plan-editor" aria-label={title} data-preserves-on-navigation
     onSubmit={(event) => { event.preventDefault(); save(); }} onKeyDown={(event) => {
-      if (event.key !== 'Escape' || event.nativeEvent.isComposing || event.defaultPrevented) return;
+      if (event.nativeEvent.isComposing || event.defaultPrevented) return;
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 's') {
+        event.preventDefault();
+        if (valid) save();
+        return;
+      }
+      if (event.key !== 'Escape') return;
       event.preventDefault();
       event.stopPropagation();
       onClose();
