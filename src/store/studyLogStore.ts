@@ -54,8 +54,9 @@ function persistLog(stored: StoredStudyLog[], log: StudyLog) {
   if (stored.some((item) => item.id !== log.id && item.date === log.date && !isTrashedLog(item))) {
     throw new Error('这一天已有学习日志，请重新打开后再保存。');
   }
-  // Task links are edited independently while a note draft may still be open.
-  const updated = { ...log, taskIds: previous?.taskIds, updatedAt: Date.now() };
+  // The day title and task links can change while a note draft is open.
+  const updated = { ...log, customTitle: previous ? previous.customTitle : log.customTitle,
+    taskIds: previous?.taskIds, updatedAt: Date.now() };
   return saveStoredLogs(previous ? stored.map((item) => item.id === log.id ? updated : item) : [...stored, updated]);
 }
 
@@ -80,6 +81,7 @@ interface StudyLogStore {
 
   // 保存日志
   saveLog: (log: StudyLog) => void;
+  setLogTitle: (id: string, value: string, previous: string | undefined) => void;
   saveLogSection: (log: StudyLog, section: SectionInput, original?: StudyLogSection, addedTags?: string[]) => void;
   removeLogSection: (logId: string, original: StudyLogSection) => void;
   trashLog: (id: string) => void;
@@ -168,6 +170,17 @@ export const useStudyLogStore = create<StudyLogStore>((set, get) => ({
     } else {
       set(persistLog(stored, previous?.sections ? { ...log, sections: previous.sections } : log));
     }
+  },
+
+  setLogTitle: (id, value, previous) => {
+    const stored = readStoredLogs();
+    const log = stored.find((item) => item.id === id && !isTrashedLog(item));
+    if (!log) throw new Error('日志已不存在，请重新打开后再试。');
+    if (log.customTitle !== previous) throw new Error('日志总标题已有修改，请重新打开后再试。');
+    const customTitle = value.trim() || undefined;
+    if (customTitle === previous) return;
+    const updated = { ...log, customTitle, updatedAt: Date.now() };
+    set(saveStoredLogs(stored.map((item) => item.id === id ? updated : item)));
   },
 
   saveLogSection: (snapshot, input, original, addedTags = []) => {

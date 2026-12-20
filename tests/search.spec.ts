@@ -62,7 +62,7 @@ test('统一检索分组、筛选并打开日志、词条和脚本版本', async
 
   await trigger.click();
   await dialog.getByRole('button', { name: '学习日志', exact: true }).click();
-  await expect(query).toHaveAttribute('placeholder', '搜索日期、标签、小节标题或正文');
+  await expect(query).toHaveAttribute('placeholder', '搜索日期、标签、总标题、小节标题或正文');
   await query.fill('2d关卡');
   await expect(dialog.getByText('匹配标签 · 2D关卡', { exact: true })).toBeVisible();
   await dialog.getByRole('link', { name: /Day1 素材处理/ }).click();
@@ -115,7 +115,7 @@ test('小节标题和正文可独立检索，日级标签只返回一次，深�
       { id: 'layers', title: '碰撞层与遮罩', content: '检查 **碰撞矩阵** 的第二行。', updatedAt: 2 },
     ];
     localStorage.setItem('learning-assistant:study-logs', JSON.stringify([{
-      id: 'chapter-log', date, sections, content: sections.map((s) => '## ' + s.title + '\n\n' + s.content).join('\n\n'),
+      id: 'chapter-log', date, customTitle: '场景实验', sections, content: sections.map((s) => '## ' + s.title + '\n\n' + s.content).join('\n\n'),
       tags: ['Godot3D', '遮罩'], knowledgePoints: [], duration: 25, createdAt: 1, updatedAt: 5,
     }]));
   }, { date });
@@ -128,6 +128,11 @@ test('小节标题和正文可独立检索，日级标签只返回一次，深�
   await expect(logs.getByRole('link')).toHaveAttribute('href', '#history/' + date + '?find=' + date);
   await query.fill('根节点 碰撞矩阵');
   await expect(logs.getByRole('link')).toHaveAttribute('href', new RegExp('#history/' + date + '\\?find='));
+  await query.fill('场景实验');
+  await expect(logs.getByRole('link')).toHaveAccessibleName(date + ' · 场景实验');
+  await expect(logs.getByRole('link')).not.toHaveAttribute('href', /section=/);
+  await query.fill('场景实验 碰撞矩阵');
+  await expect(logs.getByRole('link')).toHaveAttribute('href', /section=layers/);
   await query.fill('Godot3D');
   await expect(logs.getByRole('link')).toHaveCount(1);
   await expect(logs.getByRole('link')).toHaveAttribute('href', '#history/' + date + '?find=Godot3D');

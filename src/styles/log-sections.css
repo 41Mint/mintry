@@ -27,6 +27,13 @@
   color: var(--app-accent-text);
 }
 
+.log-sections .log-day-title {
+  margin: 14px 0 0;
+  font-size: 1.2rem;
+  line-height: 1.4;
+  color: var(--app-text);
+  overflow-wrap: anywhere;
+}
 .log-sections .log-single-title {
   margin: 14px 0 0;
   font-size: 1.05rem;
@@ -35,7 +42,7 @@
   color: var(--app-text);
   overflow-wrap: anywhere;
 }
-.log-sections .log-single-title + .collapsible-note-window { margin-top: 10px; }
+.log-sections :is(.log-day-title, .log-single-title) + .collapsible-note-window { margin-top: 10px; }
 
 .log-section {
   border-bottom: 1px solid var(--app-border);
@@ -127,6 +134,8 @@
   font-size: 15px;
   font-weight: 500;
 }
+.workspace-dialog .log-section-title-field { margin-block: 14px 6px; }
+.workspace-dialog .log-section-title-field + p { overflow-wrap: anywhere; }
 .log-focus-card .focus-editor-actions {
   display: flex;
   align-items: center;

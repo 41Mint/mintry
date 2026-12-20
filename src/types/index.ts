@@ -21,6 +21,7 @@ export interface StudyLogSection {
 export interface StudyLog {
   id: string;
   date: string; // ISO格式
+  customTitle?: string;
   duration: number; // 学习时长（分钟）
   content: string; // Markdown内容
   sections?: StudyLogSection[];

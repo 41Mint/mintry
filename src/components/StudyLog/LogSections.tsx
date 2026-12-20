@@ -2,11 +2,14 @@ import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { StudyLog, StudyLogSection } from '../../types';
 import type { SearchLocation } from '../../store/workspaceStore';
+import { useStudyLogStore } from '../../store/studyLogStore';
+import { logLabel } from '../../utils/growth';
 import { getLogSections, latestLogSection, startsWithSectionTitle } from '../../utils/studyLogs';
 import CollapsibleNote from '../common/CollapsibleNote';
 import HighlightedText from '../common/HighlightedText';
 import InlineReveal from '../common/InlineReveal';
 import MarkdownContent from '../common/MarkdownContent';
+import WorkspaceDialog from '../common/WorkspaceDialog';
 import RelationLink from '../Relations/RelationLink';
 import TrashLogDialog from './TrashLogDialog';
 import '../../styles/log-sections.css';
@@ -65,6 +68,22 @@ function LogActionsPopover({ anchor, children, close }: { anchor: MenuAnchor; ch
     }}>{children}</div>;
 }
 
+function LogTitleDialog({ log, onClose }: { log: StudyLog; onClose: () => void }) {
+  const setLogTitle = useStudyLogStore((state) => state.setLogTitle);
+  const [previous] = useState(log.customTitle);
+  const [title, setTitle] = useState(previous ?? '');
+  const automatic = logLabel({ ...log, customTitle: undefined });
+
+  return <WorkspaceDialog title="编辑日志总标题" action="保存标题" saveShortcut onClose={onClose}
+    onSave={() => setLogTitle(log.id, title, previous)}>
+    <label className="log-section-title-field">日志总标题（可选）
+      <input className="workspace-input" autoFocus value={title} onChange={(event) => setTitle(event.target.value)}
+        placeholder="留空自动命名" />
+    </label>
+    <p className="knowledge-muted">留空时显示「{automatic}」。修改总标题会保留所有小节标题和正文。</p>
+  </WorkspaceDialog>;
+}
+
 interface LogSectionsProps {
   log: StudyLog;
   persisted?: boolean;
@@ -89,6 +108,7 @@ export default function LogSections({ log, persisted = true, importButton, meta,
   const allOpen = sections.every(({ id }) => openIds.includes(id));
   const [menu, setMenu] = useState<MenuAnchor | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [editingTitle, setEditingTitle] = useState(false);
   const more = useRef<HTMLButtonElement>(null);
   const prefix = useId();
 
@@ -106,11 +126,17 @@ export default function LogSections({ log, persisted = true, importButton, meta,
       }}>⋯</button>}
   </>;
 
+  const heading = log.customTitle && <h3 className="log-day-title">
+    <HighlightedText text={log.customTitle} words={search?.words} />
+  </h3>;
+
   return <div className="log-sections">
     {sections.length === 1 ? <div data-log-section={first.id}>
       <CollapsibleNote content={first.content} actions={<>{meta}{actions}</>} search={search}
-        afterActions={showSingleTitle
-          ? <h4 className="log-single-title"><HighlightedText text={first.title} words={search?.words} /></h4> : undefined} />
+        afterActions={<>{heading}
+          {showSingleTitle && first.title !== log.customTitle &&
+            <h4 className="log-single-title"><HighlightedText text={first.title} words={search?.words} /></h4>}
+        </>} />
     </div> : <>
       <div className="history-note-actions log-section-actions">
         {meta}
@@ -118,6 +144,7 @@ export default function LogSections({ log, persisted = true, importButton, meta,
           onClick={() => updateOpen(allOpen ? [] : sections.map(({ id }) => id))}>{allOpen ? '全部收起' : '全部展开'}</button>}
         {actions}
       </div>
+      {heading}
       {sections.map((section) => {
         const expanded = openIds.includes(section.id);
         const bodyId = prefix + section.id;
@@ -160,11 +187,13 @@ export default function LogSections({ log, persisted = true, importButton, meta,
         <button type="button" onClick={() => onEdit(menu.section!)}>编辑本节</button>
       </> : <>
         {first && importButton}
+        {(first || log.customTitle) && <button type="button" onClick={() => setEditingTitle(true)}>编辑日志总标题</button>}
         <RelationLink kind="log" id={log.id} />
         <hr className="log-actions-divider" aria-hidden="true" />
         <button type="button" data-danger onClick={() => setDeleting(true)}>删除当天日志</button>
       </>}
     </LogActionsPopover>}
+    {editingTitle && <LogTitleDialog key={log.id} log={log} onClose={() => { setEditingTitle(false); more.current?.focus(); }} />}
     {deleting && <TrashLogDialog log={log} onMoved={onMoved} onClose={() => { setDeleting(false); more.current?.focus(); }} />}
   </div>;
 }

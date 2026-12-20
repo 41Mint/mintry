@@ -51,6 +51,7 @@ function validSections(sections: unknown, content: string): boolean {
 }
 function isLog(value: unknown): value is StoredStudyLog {
   return isRecord(value) && typeof value.id === 'string' && isCalendarDate(value.date) && number(value.duration)
+    && (value.customTitle === undefined || typeof value.customTitle === 'string' && Boolean(value.customTitle.trim()))
     && typeof value.content === 'string' && validSections(value.sections, value.content) && strings(value.tags) && strings(value.knowledgePoints)
     && (value.taskIds === undefined || strings(value.taskIds) && new Set(value.taskIds).size === value.taskIds.length)
     && number(value.createdAt) && number(value.updatedAt) && (value.deletedAt === undefined || number(value.deletedAt));
