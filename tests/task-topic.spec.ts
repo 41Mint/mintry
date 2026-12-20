@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('没有主题时可在日志添加任务，取消与写入失败保留任务草稿，重试后自动选中', async ({ page }) => {
+test('没有主题时可在日志添加任务，取消与写入失败保留任务草稿，重试后自动选中', { tag: '@pr' }, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
     localStorage.setItem('learning-assistant:skill-tree', JSON.stringify({ version: 1, completedIds: [], topics: [] }));
@@ -51,7 +51,7 @@ test('没有主题时可在日志添加任务，取消与写入失败保留任�
   await expect(page.getByRole('article', { name: '地图绘制' })).toContainText('检查边界');
 });
 
-test('在安排中保存主题不会误提交外层表单，保留任务、备注和勾选项', async ({ page }) => {
+test('在安排中保存主题不会误提交外层表单，保留任务、备注和勾选项', { tag: '@pr' }, async ({ page }) => {
   await page.goto('/?workspace=knowledge-demo#study-plan');
   const morning = page.getByRole('region', { name: '上午' });
   await morning.getByRole('button', { name: '添加安排' }).click();

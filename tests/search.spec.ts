@@ -108,7 +108,7 @@ test('搜索打开长日志的正文命中并滚到高亮，返回和刷新可�
   await expect(hit).toBeInViewport({ ratio: 1 });
 });
 
-test('小节标题和正文可独立检索，日级标签只返回一次，深链接恢复对应小节', async ({ page }) => {
+test('小节标题和正文可独立检索，日级标签只返回一次，深链接恢复对应小节', { tag: '@pr' }, async ({ page }) => {
   await page.addInitScript(({ date }) => {
     const sections = [
       { id: 'scene', title: '场景与节点', content: '树中的根节点。', updatedAt: 5 },

@@ -52,6 +52,9 @@ test('有小节的 v10 备份保留回收站、原文和图片，旧日志单独
     store.trashLog(saved.id);
     const backup = await createBackup();
     const invalid = structuredClone(backup);
+    const padded = structuredClone(backup);
+    padded.data.trashedLogs[0].customTitle = '  图文学习笔记  ';
+    const trimmed = parseBackup(padded).data.trashedLogs[0].customTitle;
     invalid.data.trashedLogs[0].customTitle = 123;
     let rejected = false;
     try { parseBackup(invalid); } catch { rejected = true; }
@@ -67,15 +70,15 @@ test('有小节的 v10 备份保留回收站、原文和图片，旧日志单独
       legacy: legacy.version, current: backup.version, missingImage, title: log.sections[0].title, same: JSON.stringify(log.sections) === JSON.stringify(saved.sections),
       originalIntact: log.sections[0].content === original, firstId: log.sections[0].id === saved.id,
       imagePresent: (await getImages()).some(({ id }) => id === 'section-image'),
-      customTitle: log.customTitle, rejected,
+      customTitle: log.customTitle, rejected, trimmed,
     };
   });
   expect(result.missingImage).toContain('section-image');
-  expect(result).toMatchObject({ customTitle: '图文学习笔记', rejected: true });
+  expect(result).toMatchObject({ customTitle: '图文学习笔记', rejected: true, trimmed: '图文学习笔记' });
   expect(result).toMatchObject({ legacy: 9, current: 10, title: '旧文标题', same: true, originalIntact: true, firstId: true, imagePresent: true });
 });
 
-test('总标题独立于小节和正文，跨页可修改、取消或恢复首节命名', async ({ page }) => {
+test('总标题独立于小节和正文，跨页可修改、取消或恢复首节命名', { tag: '@pr' }, async ({ page }) => {
   await page.goto('/#today');
   const day = await page.evaluate(async () => {
     const { useStudyLogStore } = await import('/src/store/studyLogStore.ts');
@@ -120,7 +123,7 @@ test('总标题独立于小节和正文，跨页可修改、取消或恢复首�
   expect(after.log.customTitle).toBeUndefined();
 });
 
-test('其他页面改了总标题后，旧草稿不能覆盖它，编辑小节仍能保留新标题', async ({ page }) => {
+test('其他页面改了总标题后，旧草稿不能覆盖它，编辑小节仍能保留新标题', { tag: '@pr' }, async ({ page }) => {
   await page.goto('/#today');
   const result = await page.evaluate(async () => {
     const { useStudyLogStore } = await import('/src/store/studyLogStore.ts');

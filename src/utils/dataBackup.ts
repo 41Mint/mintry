@@ -67,6 +67,11 @@ function optionalRecord(value: unknown): Record<string, unknown> | null {
   return value;
 }
 
+function normalizeLogTitle<T extends StoredStudyLog>(log: T): T {
+  const customTitle = log.customTitle?.trim();
+  return customTitle === log.customTitle ? log : { ...log, customTitle };
+}
+
 export function parseBackup(value: unknown): BackupFile {
   if (!isRecord(value) || value.format !== 'learning-assistant-backup'
     || (value.version !== 1 && value.version !== 2 && value.version !== 3 && value.version !== 4
@@ -82,7 +87,7 @@ export function parseBackup(value: unknown): BackupFile {
     || !Array.isArray(raw.tasks) || !raw.tasks.every(isTask)) {
     throw new Error('学习记录或任务字段不完整，未修改本地数据。');
   }
-  const studyLogs: StudyLog[] = raw.studyLogs;
+  const studyLogs: StudyLog[] = raw.studyLogs.map(normalizeLogTitle);
   const tasks: LearningTask[] = raw.tasks;
   const studyPlan = value.version >= 11 ? validateStudyPlan(raw.studyPlan) : undefined;
   const allLogs = [...studyLogs, ...trashedLogs];
@@ -130,7 +135,7 @@ export function parseBackup(value: unknown): BackupFile {
   }
   return {
     format: 'learning-assistant-backup', version: value.version, exportedAt: value.exportedAt,
-    data: { studyLogs, trashedLogs, tasks, studyPlan, skillTree, currentGoal, streak, settings: optionalRecord(raw.settings), pomodoroToday: optionalRecord(raw.pomodoroToday), knowledge, growth, projectCode }, images,
+    data: { studyLogs, trashedLogs: trashedLogs.map(normalizeLogTitle), tasks, studyPlan, skillTree, currentGoal, streak, settings: optionalRecord(raw.settings), pomodoroToday: optionalRecord(raw.pomodoroToday), knowledge, growth, projectCode }, images,
   };
 }
 
