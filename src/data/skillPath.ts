@@ -26,6 +26,10 @@ export const SKILL_CATEGORIES = [
   { id: '其他', title: '其他', description: '' },
 ] as const;
 
+export function topicDomains(topics: SkillNodeDefinition[]) {
+  return [...new Set([...SKILL_CATEGORIES.map(({ id }) => id), ...topics.map(({ category }) => category)])];
+}
+
 export const SKILL_PATH: SkillNodeDefinition[] = [
   {
     id: 'csharp-foundations',

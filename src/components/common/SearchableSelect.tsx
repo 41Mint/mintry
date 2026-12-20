@@ -24,7 +24,7 @@ interface OptionBucket {
 export default function SearchableSelect({ label, labelAction, placeholder, options, value, onChange, allowCustomValue = false,
   customValueHint = '可直接填写新分类。', disabled = false, maxLength, inline, collapsible = false }: {
   label: string;
-  labelAction?: ReactNode;
+  labelAction?: ReactNode | ((unmatchedQuery: string) => ReactNode);
   placeholder: string;
   options: SearchOption[];
   value: string;
@@ -152,7 +152,7 @@ export default function SearchableSelect({ label, labelAction, placeholder, opti
   return <div className="searchable-select" data-inline={inline ? '' : undefined}>
     {labelAction ? <div className="searchable-select-header">
       <label htmlFor={id}>{label}</label>
-      {labelAction}
+      {typeof labelAction === 'function' ? labelAction(matches.length ? '' : query?.trim() ?? '') : labelAction}
     </div> : <label htmlFor={id}>{label}</label>}
     <div className="searchable-select-field">
       <input ref={input} id={id} className="workspace-input" type="text" role="combobox" autoComplete="off"

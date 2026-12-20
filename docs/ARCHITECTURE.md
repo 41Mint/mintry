@@ -51,6 +51,8 @@ App 使用 Hash 导航切换今日学习、成长记录、学习安排、历史�
 
 ### 3.2 自定义任务（Task）
 
+参考路径与任务表单复用[主题编辑器](../src/components/SkillTree/TopicEditor.tsx)。日志和学习安排通过[所属主题选择器](../src/components/SkillTree/TaskTopicSelect.tsx)打开编辑器，`saveTopic` 独立保存主题并将 ID 回填到任务草稿。任务、关联及安排在外层表单提交时保存。
+
 每项任务通过父节点 ID 归属一个主题，具有独立的完成状态。未完成任务可被选为当前学习目标。日志通过任务 ID 建立关联，删除任务时清理相关日志引用和当前目标。跨键写入由 `writeStorageItems` 回滚部分失败。[任务存储](../src/store/taskStore.ts) · [任务关联验收](./TEST_WORKSPACE_ACCEPTANCE.md#任务关联与界面提示)
 
 ### 3.3 按日学习安排

@@ -8,7 +8,7 @@ import { useSkillTreeStore } from '../../store/skillTreeStore';
 import { topicTaskHref, workspaceResourceTarget } from '../../store/workspaceStore';
 import InlineReveal from '../common/InlineReveal';
 import { ReferenceOptions } from '../common/ReferenceChoices';
-import SearchableSelect from '../common/SearchableSelect';
+import TaskTopicSelect from '../SkillTree/TaskTopicSelect';
 import TaskFields from '../SkillTree/TaskFields';
 
 export default function LogTaskLinks({ log }: { log: StudyLog }) {
@@ -82,10 +82,9 @@ function LogTaskSelection({ log, topics, options, onClose }: {
     </div>
     <div className="log-link-actions">
       <button type="button" className="note-button" disabled={adding} onClick={() => save()}>保存关联</button>
-      {topics.length > 0 ? <button ref={addTrigger} type="button" className="workspace-button" aria-expanded={adding}
+      <button ref={addTrigger} type="button" className="workspace-button" aria-expanded={adding}
         aria-controls={adding ? addFormId : undefined} disabled={adding}
         onClick={() => { setError(''); setAdding(true); }}>添加任务</button>
-        : <a className="knowledge-text-button" href="#path/topics">去参考路径添加主题</a>}
       <button type="button" className="workspace-button" onClick={onClose}>取消</button>
     </div>
     <InlineReveal id={addFormId} open={adding} trigger={addTrigger}>
@@ -111,8 +110,7 @@ function NewLogTask({ topics, onSave, onCancel }: {
     if (valid) onSave({ parentSkillId, title, description });
   }}>
     <div className="growth-field">
-      <SearchableSelect label="所属主题" placeholder="搜索或选择主题" value={parentSkillId} onChange={setTopic}
-        options={topics.map(({ id, name, category, description }) => ({ id, label: name, fields: [category, description] }))} />
+      <TaskTopicSelect topics={topics} value={parentSkillId} onChange={setTopic} />
     </div>
     <TaskFields title={title} description={description} onTitle={setTitle} onDescription={setDescription} />
     <div className="log-link-actions">

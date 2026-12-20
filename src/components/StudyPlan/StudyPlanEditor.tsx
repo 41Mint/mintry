@@ -14,6 +14,7 @@ import SearchableSelect from '../common/SearchableSelect';
 import SegmentedControl from '../common/SegmentedControl';
 import GrowthExerciseFields from '../Growth/GrowthExerciseFields';
 import TaskFields from '../SkillTree/TaskFields';
+import TaskTopicSelect from '../SkillTree/TaskTopicSelect';
 import type useStudyPlanSources from './useStudyPlanSources';
 
 export default function StudyPlanEditor({ open, initialDate, initialPeriod, item, sources, onClose }: {
@@ -119,9 +120,8 @@ export default function StudyPlanEditor({ open, initialDate, initialPeriod, item
             setError('');
           }} /> : <div className="study-plan-new-source">
           {kind === 'task' ? <>
-            <SearchableSelect label="所属主题" placeholder="搜索或选择主题" value={task.parentSkillId}
-              onChange={(parentSkillId) => setTask((current) => ({ ...current, parentSkillId }))}
-              options={topics.map(({ id, name, category, description }) => ({ id, label: name, fields: [category, description] }))} />
+            <TaskTopicSelect topics={topics} value={task.parentSkillId}
+              onChange={(parentSkillId) => setTask((current) => ({ ...current, parentSkillId }))} />
             <TaskFields title={task.title} description={task.description}
               onTitle={(title) => setTask((current) => ({ ...current, title }))}
               onDescription={(description) => setTask((current) => ({ ...current, description }))} />
