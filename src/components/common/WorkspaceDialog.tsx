@@ -1,12 +1,13 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
-export default function WorkspaceDialog({ title, action, children, valid = true, destructive, onSave, onClose }: {
+export default function WorkspaceDialog({ title, action, children, valid = true, destructive, saveShortcut, onSave, onClose }: {
   title: string;
   action: string;
   children: ReactNode;
   valid?: boolean;
   destructive?: boolean;
+  saveShortcut?: boolean;
   onSave: () => void | Promise<void>;
   onClose: () => void;
 }) {
@@ -27,7 +28,13 @@ export default function WorkspaceDialog({ title, action, children, valid = true,
     event.preventDefault();
     if (!submitting.current) close();
   }}>
-    <form data-preserves-on-navigation onSubmit={(event) => {
+    <form data-preserves-on-navigation onKeyDown={(event) => {
+      if (!saveShortcut || destructive || event.defaultPrevented || event.nativeEvent.isComposing) return;
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 's') {
+        event.preventDefault();
+        event.currentTarget.requestSubmit();
+      }
+    }} onSubmit={(event) => {
       event.preventDefault();
       if (!valid || submitting.current) return;
       submitting.current = true;

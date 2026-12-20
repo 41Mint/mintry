@@ -1,4 +1,4 @@
-import { useContext, useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ClipboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import type { StudyLog, StudyLogSection } from '../../types';
@@ -41,6 +41,7 @@ export default function LogContentEditor({ draft, kind, onClose }: {
   const [images, setImages] = useState<StoredImage[]>([]);
   const [operation, setOperation] = useState<'pasting' | 'saving'>();
   const inProgress = useRef(false);
+  const pasteSelection = useRef<{ editor: HTMLTextAreaElement; start: number; end: number } | null>(null);
   const [review, setReview] = useState<{ selected: LogReviewSuggestion[]; sourceText: string }>();
   const slots = useContext(AssistantSlots);
   const slot = slots[kind];
@@ -59,6 +60,16 @@ export default function LogContentEditor({ draft, kind, onClose }: {
 
   useEffect(() => { setLogDraft(kind, { id: log.id, date: log.date, text: content }); }, [kind, log.id, log.date, content, setLogDraft]);
   useEffect(() => () => setLogDraft(kind), [kind, setLogDraft]);
+
+  // Async image preparation can finish just before a frame, before React commits the textarea value.
+  useLayoutEffect(() => {
+    const pending = pasteSelection.current;
+    if (!pending) return;
+    pasteSelection.current = null;
+    if (document.activeElement === pending.editor && pending.editor.value === content) {
+      pending.editor.setSelectionRange(pending.start, pending.end);
+    }
+  }, [content]);
 
   const pasteImages = async (event: ClipboardEvent<HTMLTextAreaElement>) => {
     const clipboard = event.clipboardData;
@@ -80,11 +91,9 @@ export default function LogContentEditor({ draft, kind, onClose }: {
       const markdown = prepared.map(({ id }, index) => imageMarkdown(id, prepared.length === 1 ? '截图' : `截图 ${index + 1}`)).join('\n\n');
       const edit = insertMarkdownBlock(value, selectionStart, selectionEnd, markdown);
       const next = value.slice(0, edit.start) + edit.text + value.slice(edit.end);
+      pasteSelection.current = { editor, start: edit.selectionStart, end: edit.selectionEnd };
       setImages((draftImages) => [...draftImages, ...prepared]);
       setContent(next);
-      window.requestAnimationFrame(() => {
-        if (document.activeElement === editor && editor.value === next) editor.setSelectionRange(edit.selectionStart, edit.selectionEnd);
-      });
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : '无法粘贴这张图片，请重试。');
     } finally {

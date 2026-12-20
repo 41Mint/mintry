@@ -1,19 +1,18 @@
 import { useContext, useEffect, useState } from 'react';
-import { SKILL_CATEGORIES } from '../../data/skillPath';
+import { SKILL_CATEGORIES, topicDomains } from '../../data/skillPath';
 import { useSkillTreeStore } from '../../store/skillTreeStore';
 import type { TopicFields } from '../../store/skillTreeStore';
 import { useCurrentGoalStore } from '../../store/currentGoalStore';
 import { useTaskStore } from '../../store/taskStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import { STORAGE_KEYS } from '../../utils/storage';
-import { SKILL_TOPIC_DESCRIPTION_LIMIT, SKILL_TOPIC_DOMAIN_LIMIT, SKILL_TOPIC_NAME_LIMIT } from '../../utils/skillPathStorage';
 import { AssistantSlots } from '../Assistant/assistantSlots';
-import SearchableSelect from '../common/SearchableSelect';
+import TopicEditor from './TopicEditor';
 import WorkspaceDialog from '../common/WorkspaceDialog';
 import SkillTasks from './SkillTasks';
 
 export default function SkillTree() {
-  const { topics, completedIds, isLoaded, error, loadSkillTree, saveTopic, deleteTopic, toggleCompleted } = useSkillTreeStore();
+  const { topics, completedIds, isLoaded, error, loadSkillTree, deleteTopic, toggleCompleted } = useSkillTreeStore();
   const { goal, setCurrentGoal } = useCurrentGoalStore();
   const { tasks, loadTasks, isLoaded: tasksLoaded } = useTaskStore();
   const topicTaskId = useWorkspaceStore((state) => state.topicTaskId);
@@ -39,12 +38,9 @@ export default function SkillTree() {
 
   const linkedTask = tasks.find(({ id }) => id === topicTaskId);
   const selected = topics.find(({ id }) => id === (linkedTask?.parentSkillId ?? selection)) ?? topics[0];
-  const domains = [...new Set([...SKILL_CATEGORIES.map(({ id }) => id), ...topics.map(({ category }) => category)])];
+  const domains = topicDomains(topics);
   const topicToDelete = topics.find(({ id }) => id === deleting);
   const taskCount = topicToDelete ? tasks.filter(({ parentSkillId }) => parentSkillId === topicToDelete.id).length : 0;
-  const updateEditor = (values: Partial<TopicFields>) => {
-    setEditor((current) => current && { ...current, fields: { ...current.fields, ...values } });
-  };
   const select = (id: string) => {
     setNotice('');
     setActionError('');
@@ -117,35 +113,11 @@ export default function SkillTree() {
           })}
         </div>
       </div> : <p>暂无参考主题。</p>}
-      {editor && <WorkspaceDialog title={editor.id ? '编辑主题' : '添加主题'} action="保存主题"
-        valid={Boolean(editor.fields.name.trim() && editor.fields.category.trim())} onClose={() => setEditor(undefined)}
-        onSave={() => {
-          const id = saveTopic(editor.fields, editor.id);
+      {editor && <TopicEditor topicId={editor.id} initial={editor.fields} onClose={() => setEditor(undefined)}
+        onSaved={(id) => {
           select(id);
           setNotice('主题已保存。');
-        }}>
-        <label className="growth-field">主题名称<input autoFocus maxLength={SKILL_TOPIC_NAME_LIMIT}
-          value={editor.fields.name} onChange={(event) => updateEditor({ name: event.target.value })} /></label>
-        <div className="growth-field">
-          <SearchableSelect label="领域" placeholder="选择或填写领域" allowCustomValue customValueHint="可直接填写新领域。"
-            maxLength={SKILL_TOPIC_DOMAIN_LIMIT} value={editor.fields.category} onChange={(category) => updateEditor({ category })}
-            options={domains.map((domain) => ({ id: domain, label: domain }))} />
-        </div>
-        <label className="growth-field">主题说明<textarea rows={3} maxLength={SKILL_TOPIC_DESCRIPTION_LIMIT}
-          value={editor.fields.description} onChange={(event) => updateEditor({ description: event.target.value })} /></label>
-        {topics.some(({ id }) => id !== editor.id) && <details className="growth-topic-references">
-          <summary>可参考的主题</summary>
-          <div role="group" aria-label="可参考的主题">
-            {topics.filter(({ id }) => id !== editor.id).map(({ id, name }) => <label key={id}>
-              <input type="checkbox" checked={editor.fields.prerequisites.includes(id)} onChange={(event) => {
-                const refs = editor.fields.prerequisites;
-                updateEditor({ prerequisites: event.target.checked ? [...refs, id] : refs.filter((ref) => ref !== id) });
-              }} />
-              {name}
-            </label>)}
-          </div>
-        </details>}
-      </WorkspaceDialog>}
+        }} />}
       {topicToDelete && <WorkspaceDialog title="删除主题" action="确认删除" destructive
         onClose={() => setDeleting(undefined)} onSave={() => {
           deleteTopic(topicToDelete.id);

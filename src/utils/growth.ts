@@ -33,8 +33,9 @@ export function growthBoardTileOrder(cards: { id: string }[], groups: GrowthGrou
 }
 
 export function logLabel(log: StudyLog) {
-  const title = log.content.match(/^#{1,6}\s+(.+)$/m)?.[1];
-  return title && title.trim() !== log.date ? `${log.date} · ${title}` : log.date;
+  const title = log.customTitle ?? log.sections?.[0]?.title ?? log.content.match(/^#{1,6}\s+(.+)$/m)?.[1]?.trim();
+  if (!title || title === log.date) return log.date;
+  return title.startsWith(log.date + ' · ') ? title : `${log.date} · ${title}`;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

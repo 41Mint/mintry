@@ -48,8 +48,16 @@ test('有小节的 v10 备份保留回收站、原文和图片，旧日志单独
     await writeImages([{ id: 'section-image', name: '记录.png', blob: new Blob(['image'], { type: 'image/png' }) }]);
     store.appendToDate(date, '![图片](learning-image:section-image)');
     const saved = store.getLogByDate(date);
+    store.setLogTitle(saved.id, '图文学习笔记', undefined);
     store.trashLog(saved.id);
     const backup = await createBackup();
+    const invalid = structuredClone(backup);
+    const padded = structuredClone(backup);
+    padded.data.trashedLogs[0].customTitle = '  图文学习笔记  ';
+    const trimmed = parseBackup(padded).data.trashedLogs[0].customTitle;
+    invalid.data.trashedLogs[0].customTitle = 123;
+    let rejected = false;
+    try { parseBackup(invalid); } catch { rejected = true; }
     let missingImage = '';
     try { parseBackup({ ...backup, images: [] }); } catch (error) { missingImage = (error as Error).message; }
     await writeImages([], true);
@@ -62,13 +70,80 @@ test('有小节的 v10 备份保留回收站、原文和图片，旧日志单独
       legacy: legacy.version, current: backup.version, missingImage, title: log.sections[0].title, same: JSON.stringify(log.sections) === JSON.stringify(saved.sections),
       originalIntact: log.sections[0].content === original, firstId: log.sections[0].id === saved.id,
       imagePresent: (await getImages()).some(({ id }) => id === 'section-image'),
+      customTitle: log.customTitle, rejected, trimmed,
     };
   });
   expect(result.missingImage).toContain('section-image');
+  expect(result).toMatchObject({ customTitle: '图文学习笔记', rejected: true, trimmed: '图文学习笔记' });
   expect(result).toMatchObject({ legacy: 9, current: 10, title: '旧文标题', same: true, originalIntact: true, firstId: true, imagePresent: true });
 });
 
-test('日志操作栏悬停不抖动，更多菜单三项视觉与悬停反馈一致', async ({ page }) => {
+test('总标题独立于小节和正文，跨页可修改、取消或恢复首节命名', { tag: '@pr' }, async ({ page }) => {
+  await page.goto('/#today');
+  const day = await page.evaluate(async () => {
+    const { useStudyLogStore } = await import('/src/store/studyLogStore.ts');
+    const store = useStudyLogStore.getState();
+    const { date } = store.getTodayLog();
+    store.appendToDate(date, '# 网格烘焙\n\n划分可通行区域。');
+    store.appendToDate(date, '# 移动测试\n\n移动到目标。');
+    return store.getLogByDate(date);
+  });
+  const edit = async () => {
+    await page.getByRole('button', { name: '当天日志操作' }).click();
+    await page.getByRole('button', { name: '编辑日志总标题' }).click();
+  };
+  const input = page.getByLabel('日志总标题（可选）');
+  await edit();
+  await input.fill('  关卡导航实验  ');
+  await input.press('Enter');
+  await expect(page.getByRole('heading', { name: '关卡导航实验' })).toBeVisible();
+  await page.reload();
+  const title = page.getByRole('heading', { name: '关卡导航实验' });
+  await expect(title).toBeVisible();
+  await page.goto('/#history/' + day.date);
+  await expect(title).toBeVisible();
+  await edit();
+  await expect(input).toHaveValue('关卡导航实验');
+  await input.fill('未保存');
+  await input.press('Escape');
+  await expect(page.getByRole('button', { name: '当天日志操作' })).toBeFocused();
+  await expect(title).toBeVisible();
+  await edit();
+  await input.fill('  ');
+  await input.press('Control+s');
+  await expect(title).toBeHidden();
+  const after = await page.evaluate(async (date) => {
+    const { useStudyLogStore } = await import('/src/store/studyLogStore.ts');
+    const { logLabel } = await import('/src/utils/growth.ts');
+    const log = useStudyLogStore.getState().getLogByDate(date);
+    return { log, label: logLabel(log) };
+  }, day.date);
+  expect(after.label).toBe(day.date + ' · 网格烘焙');
+  expect(after.log).toMatchObject({ content: day.content, sections: day.sections, id: day.id });
+  expect(after.log.customTitle).toBeUndefined();
+});
+
+test('其他页面改了总标题后，旧草稿不能覆盖它，编辑小节仍能保留新标题', { tag: '@pr' }, async ({ page }) => {
+  await page.goto('/#today');
+  const result = await page.evaluate(async () => {
+    const { useStudyLogStore } = await import('/src/store/studyLogStore.ts');
+    const store = useStudyLogStore.getState();
+    const { date } = store.getTodayLog();
+    store.appendToDate(date, '正文');
+    const snapshot = store.getLogByDate(date);
+    store.setLogTitle(snapshot.id, '另一个页面', undefined);
+    let error = '';
+    try { store.setLogTitle(snapshot.id, '本页', undefined); } catch (problem) { error = (problem as Error).message; }
+    store.saveLog({ ...snapshot, tags: ['同步'] });
+    store.saveLogSection(snapshot, { id: 'more', title: '第二节', content: '补充内容' });
+    return { error, log: store.getLogByDate(date) };
+  });
+  expect(result.error).toContain('总标题已有修改');
+  expect(result.log).toMatchObject({ customTitle: '另一个页面', tags: ['同步'] });
+  expect(result.log.sections).toHaveLength(2);
+});
+
+test('日志操作栏悬停不抖动，更多菜单各项视觉与悬停反馈一致', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
   await page.goto('/#today');
@@ -98,7 +173,7 @@ test('日志操作栏悬停不抖动，更多菜单三项视觉与悬停反馈�
   await more.click();
   const menu = page.getByRole('group', { name: '当天日志操作' });
   const items = menu.locator('> :is(button, a)');
-  await expect(items).toHaveCount(3);
+  await expect(items).toHaveCount(4);
   const metrics = await items.evaluateAll((elements) => elements.map((el) => {
     const style = getComputedStyle(el);
     const box = el.getBoundingClientRect();

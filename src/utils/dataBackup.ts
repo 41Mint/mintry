@@ -51,6 +51,7 @@ function validSections(sections: unknown, content: string): boolean {
 }
 function isLog(value: unknown): value is StoredStudyLog {
   return isRecord(value) && typeof value.id === 'string' && isCalendarDate(value.date) && number(value.duration)
+    && (value.customTitle === undefined || typeof value.customTitle === 'string' && Boolean(value.customTitle.trim()))
     && typeof value.content === 'string' && validSections(value.sections, value.content) && strings(value.tags) && strings(value.knowledgePoints)
     && (value.taskIds === undefined || strings(value.taskIds) && new Set(value.taskIds).size === value.taskIds.length)
     && number(value.createdAt) && number(value.updatedAt) && (value.deletedAt === undefined || number(value.deletedAt));
@@ -64,6 +65,11 @@ function optionalRecord(value: unknown): Record<string, unknown> | null {
   if (value === null || value === undefined) return null;
   if (!isRecord(value)) throw new Error('备份中的设置或进度格式不正确。');
   return value;
+}
+
+function normalizeLogTitle<T extends StoredStudyLog>(log: T): T {
+  const customTitle = log.customTitle?.trim();
+  return customTitle === log.customTitle ? log : { ...log, customTitle };
 }
 
 export function parseBackup(value: unknown): BackupFile {
@@ -81,7 +87,7 @@ export function parseBackup(value: unknown): BackupFile {
     || !Array.isArray(raw.tasks) || !raw.tasks.every(isTask)) {
     throw new Error('学习记录或任务字段不完整，未修改本地数据。');
   }
-  const studyLogs: StudyLog[] = raw.studyLogs;
+  const studyLogs: StudyLog[] = raw.studyLogs.map(normalizeLogTitle);
   const tasks: LearningTask[] = raw.tasks;
   const studyPlan = value.version >= 11 ? validateStudyPlan(raw.studyPlan) : undefined;
   const allLogs = [...studyLogs, ...trashedLogs];
@@ -129,7 +135,7 @@ export function parseBackup(value: unknown): BackupFile {
   }
   return {
     format: 'learning-assistant-backup', version: value.version, exportedAt: value.exportedAt,
-    data: { studyLogs, trashedLogs, tasks, studyPlan, skillTree, currentGoal, streak, settings: optionalRecord(raw.settings), pomodoroToday: optionalRecord(raw.pomodoroToday), knowledge, growth, projectCode }, images,
+    data: { studyLogs, trashedLogs: trashedLogs.map(normalizeLogTitle), tasks, studyPlan, skillTree, currentGoal, streak, settings: optionalRecord(raw.settings), pomodoroToday: optionalRecord(raw.pomodoroToday), knowledge, growth, projectCode }, images,
   };
 }
 

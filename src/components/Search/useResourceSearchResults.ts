@@ -29,7 +29,8 @@ function searchable(record: SearchRecord) {
 
 function indexLog(log: StudyLog) {
   const href = '#history/' + encodeURIComponent(log.date);
-  const metadata = [log.date, ...log.tags, ...log.knowledgePoints];
+  const heading = normalizedName([log.date, log.customTitle].join('\n'));
+  const metadata = [heading, ...log.tags, ...log.knowledgePoints];
   const day = searchable({
     href, title: logLabel(log), tags: log.tags, fields: logSearchFields(log),
     evidence: isEmptyLogContent(log.content, log.date) ? undefined : { kind: 'log', text: log.content },
@@ -40,15 +41,15 @@ function indexLog(log: StudyLog) {
     fields: [section.content, section.title], tags: log.tags,
     evidence: { kind: 'log', text: section.content },
   }));
-  return { day, sections, date: log.date, metadata: normalizedName(metadata.join('\n')) };
+  return { day, sections, heading, metadata: normalizedName(metadata.join('\n')) };
 }
 
 function matchingLogRecords(log: ReturnType<typeof indexLog>, words: string[]) {
   if (!includesWords(log.day.searchableText, words)) return [];
-  if (!log.sections.length || includesWords(log.date, words)) return [log.day];
+  if (!log.sections.length || includesWords(log.heading, words)) return [log.day];
   const sectionWords = words.filter((word) => !log.metadata.includes(word));
   // A tag can also be part of a section title. Prefer a direct match when available.
-  const required = sectionWords.length ? sectionWords : words.filter((word) => !log.date.includes(word));
+  const required = sectionWords.length ? sectionWords : words.filter((word) => !log.heading.includes(word));
   const hits = log.sections.filter((section) => includesWords(section.searchableText, required));
   // Day metadata and keywords spread across separate sections still match the whole log.
   return hits.length ? hits : [log.day];
